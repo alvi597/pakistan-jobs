@@ -49,20 +49,29 @@ class JobService {
 
         allJobs.push(...jobs);
 
-        // ✅ Save each job to Neon DB
-        for (const job of jobs) {
+        // ✅ Batch insert jobs into Neon instead of one by one
+        if (jobs.length > 0) {
           await sql`
-            INSERT INTO jobs (
-              title, company_name, source_job_id, source_url, sector,
-              category_slug, province, city, description, requirements,
-              salary_min, salary_max, salary_currency, salary_period,
-              posted_date, application_deadline
-            ) VALUES (
-              ${job.title}, ${job.companyName}, ${job.sourceJobId}, ${job.sourceUrl}, ${job.sector},
-              ${job.categorySlug}, ${job.province}, ${job.city}, ${job.description}, ${job.requirements},
-              ${job.salaryMin}, ${job.salaryMax}, ${job.salaryCurrency}, ${job.salaryPeriod},
-              ${job.postedDate}, ${job.applicationDeadline}
-            )
+            INSERT INTO jobs ${sql(
+              jobs.map(job => ({
+                title: job.title,
+                company_name: job.companyName,
+                source_job_id: job.sourceJobId,
+                source_url: job.sourceUrl,
+                sector: job.sector,
+                category_slug: job.categorySlug,
+                province: job.province,
+                city: job.city,
+                description: job.description,
+                requirements: job.requirements,
+                salary_min: job.salaryMin,
+                salary_max: job.salaryMax,
+                salary_currency: job.salaryCurrency,
+                salary_period: job.salaryPeriod,
+                posted_date: new Date(job.postedDate),
+                application_deadline: new Date(job.applicationDeadline),
+              }))
+            )}
             ON CONFLICT (source_job_id) DO NOTHING;
           `;
         }
@@ -82,3 +91,4 @@ class JobService {
 }
 
 export default JobService;
+
